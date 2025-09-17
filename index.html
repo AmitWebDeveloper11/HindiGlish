@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HindiGlish - Advanced Language Learning App</title>
+    <link rel="icon" type="image/x-icon" href="image/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+   <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen text-white flex flex-col">
+    <!-- Loading Spinner -->
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="glass-card mx-2 sm:mx-4 mt-4 p-4" role="banner">
+        <div class="container mx-auto flex flex-col sm:flex-row justify-between items-center">
+            <div class="flex items-center space-x-3 mb-3 sm:mb-0">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-r from-magenta-600 to-cyan-500 flex items-center justify-center">
+                    <i class="fas fa-language text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold">HindiGlish</h1>
+                    <p class="text-xs sm:text-sm opacity-80">Advanced Hindi & Hinglish Learning</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="score-badge">
+                    <i class="fas fa-star text-sm"></i>
+                    <span id="score">0</span> Points
+                </div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-r from-magenta-500 to-cyan-400"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="container mx-auto px-2 sm:px-4 mt-6 flex flex-col sm:flex-row justify-center space-y-3 sm:space-y-0 sm:space-x-3">
+        <button class="tab-button active text-sm sm:text-base" onclick="switchTab('flashcards')" aria-label="Flashcards Tab">
+            <i class="fas fa-clone mr-1"></i>Flashcards
+        </button>
+        <button class="tab-button text-sm sm:text-base" onclick="switchTab('quizzes')" aria-label="Quizzes Tab">
+            <i class="fas fa-question-circle mr-1"></i>Quizzes
+        </button>
+        <button class="tab-button text-sm sm:text-base" onclick="openAddCardModal()" aria-label="Add Flashcard Tab">
+            <i class="fas fa-plus-circle mr-1"></i>Add Card
+        </button>
+        <select id="category-filter" class="tab-button text-sm sm:text-base" onchange="filterFlashcards()" aria-label="Filter Flashcards by Category">
+            <option style="color: #1e1b4b;" value="all">All Categories</option>
+            <option style="color: #1e1b4b;" value="Greetings">Greetings</option>
+            <option style="color: #1e1b4b;" value="Common Phrases">Common Phrases</option>
+            <option style="color: #1e1b4b;" value="Conversation">Conversation</option>
+            <option style="color: #1e1b4b;" value="Numbers">Numbers</option>
+            <option style="color: #1e1b4b;" value="Colors">Colors</option>
+            <option style="color: #1e1b4b;" value="Family">Family</option>
+            <option style="color: #1e1b4b;" value="Food">Food</option>
+        </select>
+        <button id="reverse-toggle" class="tab-button text-sm sm:text-base" onclick="toggleReverseMode()" aria-label="Toggle Reverse Mode">
+            <i class="fas fa-sync-alt mr-1"></i>Reverse Mode: Off
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-2 sm:px-4 py-6 flex-grow" role="main">
+        <!-- Flashcards Section -->
+        <div id="flashcards-section" class="fade-in">
+            <div class="glass-card p-4 sm:p-6 mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold mb-4 text-center">Hindi Flashcards</h2>
+                
+                <div class="flashcard mx-auto max-w-sm" onclick="flipCard()" role="button" aria-label="Flip Flashcard">
+                    <div class="flashcard-inner">
+                        <div class="flashcard-front" id="card-front">
+
+                        </div>
+                        <div class="flashcard-back" id="card-back">
+
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-center space-x-3 mt-6">
+                    <button class="glass-card px-4 py-2 text-sm sm:text-base hover:bg-white/20 active:bg-white/30" onclick="prevCard()" aria-label="Previous Flashcard">
+                        <i class="fas fa-arrow-left mr-1"></i>Previous
+                    </button>
+                    <button class="glass-card px-4 py-2 text-sm sm:text-base hover:bg-white/20 active:bg-white/30" onclick="nextCard()" aria-label="Next Flashcard">
+                        Next <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                
+                <div class="mt-4 text-center">
+                    <span id="card-counter" class="text-sm sm:text-base">1/100</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quizzes Section -->
+        <div id="quizzes-section" class="hidden fade-in">
+            <div class="glass-card p-4 sm:p-6">
+                <h2 class="text-xl sm:text-2xl font-bold mb-4 text-center">Hindi Quiz</h2>
+                
+                <div class="progress-bar mb-4">
+                    <div class="progress-fill" id="quiz-progress" style="width: 0%"></div>
+                </div>
+                
+                <div class="mb-4">
+                    <h3 class="text-lg sm:text-xl font-bold mb-3 text-center hindi-font" id="quiz-question">What does "धन्यवाद" mean?</h3>
+                    <p class="text-center text-xs sm:text-sm opacity-80" id="question-counter">Question 1 of 5</p>
+                </div>
+                
+                <div class="grid grid-cols-1 gap-3 mb-4" id="quiz-options"></div>
+                
+                <div class="text-center hidden" id="feedback">
+                    <p id="feedback-text" class="font-semibold mb-3 text-sm sm:text-base"></p>
+                    <button class="glass-card px-4 py-2 text-sm sm:text-base hover:bg-white/20 active:bg-white/30" onclick="nextQuestion()" aria-label="Next Question">
+                        Next Question <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="grid grid-cols-1 gap-4 mt-6">
+            <div class="glass-card p-4 text-center">
+                <div class="w-12 h-12 rounded-full bg-teal-500/20 flex items-center justify-center mx-auto mb-3">
+                    <i class="fas fa-book text-xl text-teal-400"></i>
+                </div>
+                <h3 class="text-lg sm:text-xl font-bold mb-2">Words Learned</h3>
+                <p class="text-2xl sm:text-3xl font-bold" id="words-learned">0</p>
+            </div>
+            <div class="glass-card p-4 text-center">
+                <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-3">
+                    <i class="fas fa-trophy text-xl text-green-400"></i>
+                </div>
+                <h3 class="text-lg sm:text-xl font-bold mb-2">Quiz Accuracy</h3>
+                <p class="text-2xl sm:text-3xl font-bold" id="quiz-accuracy">0%</p>
+            </div>
+            <div class="glass-card p-4 text-center">
+                <div class="w-12 h-12 rounded-full bg-magenta-500/20 flex items-center justify-center mx-auto mb-3">
+                    <i class="fas fa-fire text-xl text-magenta-400"></i>
+                </div>
+                <h3 class="text-lg sm:text-xl font-bold mb-2">Streak</h3>
+                <p class="text-2xl sm:text-3xl font-bold" id="streak">0 days</p>
+            </div>
+            <div class="glass-card p-4">
+                <h3 class="text-lg sm:text-xl font-bold mb-2 text-center">Category Progress</h3>
+                <div id="category-progress" class="category-progress"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Flashcard Modal -->
+    <div id="addCardModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg sm:text-xl font-semibold">Add New Flashcard</h3>
+                <button onclick="closeAddCardModal()" aria-label="Close Modal">
+                    <i class="fas fa-times text-white/80 hover:text-white text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <input id="new-hindi" type="text" placeholder="Hindi Word" class="w-full hindi-font">
+                <input id="new-hinglish" type="text" placeholder="Hinglish (Romanized)" class="w-full">
+                <input id="new-english" type="text" placeholder="English Translation" class="w-full">
+                <select id="new-category" class="w-full">
+                    <option value="Greetings">Greetings</option>
+                    <option value="Common Phrases">Common Phrases</option>
+                    <option value="Conversation">Conversation</option>
+                    <option value="Numbers">Numbers</option>
+                    <option value="Colors">Colors</option>
+                    <option value="Family">Family</option>
+                    <option value="Food">Food</option>
+                    <option value="Custom">Custom</option>
+                </select>
+                <button id="addCardBtn" class="w-full bg-gradient-to-r from-magenta-600 to-cyan-500 text-white p-3 rounded-lg hover:from-magenta-700 hover:to-cyan-600 active:from-magenta-800 active:to-cyan-700">
+                    Add Flashcard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="floating-action" onclick="switchTab('quizzes')" aria-label="Start Quiz">
+        <i class="fas fa-play"></i>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-8 py-6">
+        <div class="container mx-auto px-2 sm:px-4">
+            <div class="flex flex-col items-center text-center">
+                <p class="text-xs sm:text-sm opacity-80 mb-2">© 2025 HindiGlish. Created by Amit Pandey</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize data
+        let flashcards = JSON.parse(localStorage.getItem('flashcards')) || [
+            { hindi: "नमस्ते", hinglish: "Namaste", english: "Hello / Namaste", category: "Greetings" },
+            { hindi: "धन्यवाद", hinglish: "Dhanyavaad", english: "Thank you", category: "Common Phrases" },
+            { hindi: "कृपया", hinglish: "Kripaaya", english: "Please", category: "Common Phrases" },
+            { hindi: "माफ़ कीजिए", hinglish: "Maaf Kijiye", english: "Excuse me / Sorry", category: "Common Phrases" },
+            { hindi: "आप कैसे हैं?", hinglish: "Aap Kaise Hain?", english: "How are you?", category: "Conversation" },
+            { hindi: "मैं ठीक हूँ", hinglish: "Main Theek Hoon", english: "I am fine", category: "Conversation" },
+            { hindi: "आपका नाम क्या है?", hinglish: "Aapka Naam Kya Hai?", english: "What is your name?", category: "Conversation" },
+            { hindi: "मेरा नाम... है", hinglish: "Mera Naam... Hai", english: "My name is...", category: "Conversation" },
+            { hindi: "शुभ प्रभात", hinglish: "Shubh Prabhat", english: "Good morning", category: "Greetings" },
+            { hindi: "शुभ रात्रि", hinglish: "Shubh Ratri", english: "Good night", category: "Greetings" },
+            { hindi: "अलविदा", hinglish: "Alvida", english: "Goodbye", category: "Greetings" },
+            { hindi: "स्वागत है", hinglish: "Swagat Hai", english: "Welcome", category: "Common Phrases" },
+            { hindi: "कितना?", hinglish: "Kitna?", english: "How much?", category: "Common Phrases" },
+            { hindi: "कहाँ?", hinglish: "Kahan?", english: "Where?", category: "Common Phrases" },
+            { hindi: "कब?", hinglish: "Kab?", english: "When?", category: "Common Phrases" },
+            { hindi: "कौन?", hinglish: "Kaun?", english: "Who?", category: "Common Phrases" },
+            { hindi: "क्यों?", hinglish: "Kyon?", english: "Why?", category: "Common Phrases" },
+            { hindi: "एक", hinglish: "Ek", english: "One", category: "Numbers" },
+            { hindi: "दो", hinglish: "Do", english: "Two", category: "Numbers" },
+            { hindi: "तीन", hinglish: "Teen", english: "Three", category: "Numbers" },
+            { hindi: "चार", hinglish: "Chaar", english: "Four", category: "Numbers" },
+            { hindi: "पाँच", hinglish: "Paanch", english: "Five", category: "Numbers" },
+            { hindi: "छह", hinglish: "Chhah", english: "Six", category: "Numbers" },
+            { hindi: "सात", hinglish: "Saat", english: "Seven", category: "Numbers" },
+            { hindi: "आठ", hinglish: "Aath", english: "Eight", category: "Numbers" },
+            { hindi: "नौ", hinglish: "Nau", english: "Nine", category: "Numbers" },
+            { hindi: "दस", hinglish: "Das", english: "Ten", category: "Numbers" },
+            { hindi: "लाल", hinglish: "Laal", english: "Red", category: "Colors" },
+            { hindi: "नीला", hinglish: "Neela", english: "Blue", category: "Colors" },
+            { hindi: "हरा", hinglish: "Hara", english: "Green", category: "Colors" },
+            { hindi: "पीला", hinglish: "Peela", english: "Yellow", category: "Colors" },
+            { hindi: "सफेद", hinglish: "Safed", english: "White", category: "Colors" },
+            { hindi: "काला", hinglish: "Kala", english: "Black", category: "Colors" },
+            { hindi: "नारंगी", hinglish: "Narangi", english: "Orange", category: "Colors" },
+            { hindi: "गुलाबी", hinglish: "Gulabi", english: "Pink", category: "Colors" },
+            { hindi: "माँ", hinglish: "Maa", english: "Mother", category: "Family" },
+            { hindi: "पिता", hinglish: "Pita", english: "Father", category: "Family" },
+            { hindi: "भाई", hinglish: "Bhai", english: "Brother", category: "Family" },
+            { hindi: "बहन", hinglish: "Behan", english: "Sister", category: "Family" },
+            { hindi: "दादी", hinglish: "Dadi", english: "Grandmother", category: "Family" },
+            { hindi: "दादा", hinglish: "Dada", english: "Grandfather", category: "Family" },
+            { hindi: "चाचा", hinglish: "Chacha", english: "Uncle", category: "Family" },
+            { hindi: "चाची", hinglish: "Chachi", english: "Aunt", category: "Family" },
+            { hindi: "रोटी", hinglish: "Roti", english: "Bread", category: "Food" },
+            { hindi: "चावल", hinglish: "Chawal", english: "Rice", category: "Food" },
+            { hindi: "दाल", hinglish: "Daal", english: "Lentils", category: "Food" },
+            { hindi: "सब्जी", hinglish: "Sabzi", english: "Vegetable", category: "Food" },
+            { hindi: "पानी", hinglish: "Paani", english: "Water", category: "Food" },
+            { hindi: "दूध", hinglish: "Doodh", english: "Milk", category: "Food" },
+            { hindi: "चाय", hinglish: "Chai", english: "Tea", category: "Food" },
+            { hindi: "कॉफी", hinglish: "Coffee", english: "Coffee", category: "Food" },
+            { hindi: "आम", hinglish: "Aam", english: "Mango", category: "Food" },
+            { hindi: "केला", hinglish: "Kela", english: "Banana", category: "Food" },
+            { hindi: "सेब", hinglish: "Seb", english: "Apple", category: "Food" },
+            { hindi: "आज", hinglish: "Aaj", english: "Today", category: "Common Phrases" },
+            { hindi: "कल", hinglish: "Kal", english: "Tomorrow / Yesterday", category: "Common Phrases" },
+            { hindi: "अब", hinglish: "Ab", english: "Now", category: "Common Phrases" },
+            { hindi: "बाद में", hinglish: "Baad Mein", english: "Later", category: "Common Phrases" },
+            { hindi: "यह", hinglish: "Yeh", english: "This", category: "Common Phrases" },
+            { hindi: "वह", hinglish: "Vah", english: "That", category: "Common Phrases" },
+            { hindi: "हाँ", hinglish: "Haan", english: "Yes", category: "Common Phrases" },
+            { hindi: "नहीं", hinglish: "Nahin", english: "No", category: "Common Phrases" },
+            { hindi: "समय", hinglish: "Samay", english: "Time", category: "Common Phrases" },
+            { hindi: "दिन", hinglish: "Din", english: "Day", category: "Common Phrases" },
+            { hindi: "रात", hinglish: "Raat", english: "Night", category: "Common Phrases" },
+            { hindi: "घर", hinglish: "Ghar", english: "House", category: "Common Phrases" },
+            { hindi: "स्कूल", hinglish: "School", english: "School", category: "Common Phrases" },
+            { hindi: "काम", hinglish: "Kaam", english: "Work", category: "Common Phrases" },
+            { hindi: "प्यार", hinglish: "Pyaar", english: "Love", category: "Common Phrases" },
+            { hindi: "खाना", hinglish: "Khana", english: "Food", category: "Food" },
+            { hindi: "पढ़ाई", hinglish: "Padhai", english: "Study", category: "Common Phrases" },
+            { hindi: "खेल", hinglish: "Khel", english: "Game", category: "Common Phrases" },
+            { hindi: "सपना", hinglish: "Sapna", english: "Dream", category: "Common Phrases" },
+            { hindi: "दोस्त", hinglish: "Dost", english: "Friend", category: "Common Phrases" },
+            { hindi: "बाहर", hinglish: "Baahar", english: "Outside", category: "Common Phrases" },
+            { hindi: "अंदर", hinglish: "Andar", english: "Inside", category: "Common Phrases" },
+            { hindi: "बड़ा", hinglish: "Bada", english: "Big", category: "Common Phrases" },
+            { hindi: "छोटा", hinglish: "Chhota", english: "Small", category: "Common Phrases" },
+            { hindi: "नया", hinglish: "Naya", english: "New", category: "Common Phrases" },
+            { hindi: "पुराना", hinglish: "Purana", english: "Old", category: "Common Phrases" },
+            { hindi: "खुश", hinglish: "Khush", english: "Happy", category: "Common Phrases" },
+            { hindi: "उदास", hinglish: "Udaas", english: "Sad", category: "Common Phrases" },
+            { hindi: "सुंदर", hinglish: "Sundar", english: "Beautiful", category: "Common Phrases" },
+            { hindi: "मजेदार", hinglish: "Majedaar", english: "Fun", category: "Common Phrases" },
+            { hindi: "बारिश", hinglish: "Baarish", english: "Rain", category: "Common Phrases" },
+            { hindi: "धूप", hinglish: "Dhoop", english: "Sunshine", category: "Common Phrases" },
+            { hindi: "पेड़", hinglish: "Ped", english: "Tree", category: "Common Phrases" },
+            { hindi: "फूल", hinglish: "Phool", english: "Flower", category: "Common Phrases" },
+            { hindi: "पक्षी", hinglish: "Pakshi", english: "Bird", category: "Common Phrases" },
+            { hindi: "कुत्ता", hinglish: "Kutta", english: "Dog", category: "Common Phrases" },
+            { hindi: "बिल्ली", hinglish: "Billi", english: "Cat", category: "Common Phrases" },
+            { hindi: "सड़क", hinglish: "Sadak", english: "Road", category: "Common Phrases" },
+            { hindi: "कार", hinglish: "Car", english: "Car", category: "Common Phrases" },
+            { hindi: "बस", hinglish: "Bus", english: "Bus", category: "Common Phrases" },
+            { hindi: "ट्रेन", hinglish: "Train", english: "Train", category: "Common Phrases" },
+            { hindi: "हवाई जहाज", hinglish: "Havaai Jahaz", english: "Airplane", category: "Common Phrases" },
+            { hindi: "पहाड़", hinglish: "Pahaad", english: "Mountain", category: "Common Phrases" },
+            { hindi: "नदी", hinglish: "Nadi", english: "River", category: "Common Phrases" },
+            { hindi: "समुद्र", hinglish: "Samudra", english: "Sea", category: "Common Phrases" },
+            { hindi: "आकाश", hinglish: "Aakash", english: "Sky", category: "Common Phrases" },
+            { hindi: "सूरज", hinglish: "Suraj", english: "Sun", category: "Common Phrases" },
+            { hindi: "चाँद", hinglish: "Chaand", english: "Moon", category: "Common Phrases" }
+        ];
+        let filteredFlashcards = flashcards;
+        let currentCard = 0;
+        let currentQuestion = 0;
+        let score = 0;
+        let quizActive = false;
+        let quizQuestions = [];
+        let wordsLearned = new Set(JSON.parse(localStorage.getItem('wordsLearned')) || []);
+        let quizAttempts = JSON.parse(localStorage.getItem('quizAttempts')) || { correct: 0, total: 0 };
+        let streakData = JSON.parse(localStorage.getItem('streakData')) || { count: 0, lastDate: null };
+        let reverseMode = JSON.parse(localStorage.getItem('reverseMode')) || false;
+        let categoryProgress = JSON.parse(localStorage.getItem('categoryProgress')) || {};
+
+        // Speech Recognition setup
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+        if (recognition) {
+            recognition.lang = 'hi-IN';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+        }
+
+        // Streak system
+        function updateStreak() {
+            const today = new Date().toDateString();
+            const lastDate = streakData.lastDate;
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+
+            if (!lastDate) {
+                streakData.count = 1;
+                streakData.lastDate = today;
+            } else if (lastDate === today) {
+                // Already updated today
+            } else if (lastDate === yesterday.toDateString()) {
+                streakData.count += 1;
+                streakData.lastDate = today;
+            } else {
+                streakData.count = 1;
+                streakData.lastDate = today;
+            }
+
+            localStorage.setItem('streakData', JSON.stringify(streakData));
+            document.getElementById('streak').textContent = `${streakData.count} days`;
+        }
+
+        // Flashcard functions
+        function updateCard() {
+            if (filteredFlashcards.length === 0) {
+                document.getElementById('card-front').innerHTML = '<h3 class="text-xl sm:text-2xl font-bold mb-3">No cards available</h3>';
+                document.getElementById('card-back').innerHTML = '<h3 class="text-xl sm:text-2xl font-bold mb-2"></h3><p class="text-xs sm:text-sm opacity-90"></p>';
+                document.getElementById('card-counter').textContent = "0/0";
+                return;
+            }
+            const card = filteredFlashcards[currentCard];
+            let frontContent, backContent;
+            if (reverseMode) {
+                frontContent = `<h3 class="text-xl sm:text-2xl font-bold mb-3">${card.english}</h3>`;
+                backContent = `
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-bold mb-2 hindi-font">${card.hindi}</h3>
+                        <p class="text-sm opacity-80 mb-3">${card.hinglish}</p>
+                        <p class="text-xs sm:text-sm opacity-90">${card.category}</p>
+                        <button class="text-xs sm:text-sm opacity-80 hover:opacity-100 active:opacity-100" onclick="event.stopPropagation(); playAudio('${card.hindi}')">
+                            <i class="fas fa-volume-up mr-1"></i>Pronounce
+                        </button>
+                        <button class="text-xs sm:text-sm opacity-80 hover:opacity-100 active:opacity-100 ml-2" onclick="event.stopPropagation(); practicePronunciation('${card.hindi}')">
+                            <i class="fas fa-microphone mr-1"></i>Practice
+                        </button>
+                    </div>
+                `;
+            } else {
+                frontContent = `
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-bold mb-3 hindi-font">${card.hindi}</h3>
+                        <p class="text-sm opacity-80 mb-3">${card.hinglish}</p>
+                        <button class="text-xs sm:text-sm opacity-80 hover:opacity-100 active:opacity-100" onclick="event.stopPropagation(); playAudio('${card.hindi}')">
+                            <i class="fas fa-volume-up mr-1"></i>Pronounce
+                        </button>
+                        <button class="text-xs sm:text-sm opacity-80 hover:opacity-100 active:opacity-100 ml-2" onclick="event.stopPropagation(); practicePronunciation('${card.hindi}')">
+                            <i class="fas fa-microphone mr-1"></i>Practice
+                        </button>
+                    </div>
+                `;
+                backContent = `
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-bold mb-2">${card.english}</h3>
+                        <p class="text-xs sm:text-sm opacity-90">${card.category}</p>
+                    </div>
+                `;
+            }
+            document.getElementById('card-front').innerHTML = frontContent;
+            document.getElementById('card-back').innerHTML = backContent;
+            document.getElementById('card-counter').textContent = `${currentCard + 1}/${filteredFlashcards.length}`;
+            wordsLearned.add(card.hindi);
+            updateCategoryProgress(card.category);
+            localStorage.setItem('wordsLearned', JSON.stringify([...wordsLearned]));
+            updateStats();
+        }
+
+        function flipCard() {
+            document.querySelector('.flashcard').classList.toggle('flipped');
+        }
+
+        function nextCard() {
+            if (filteredFlashcards.length === 0) return;
+            document.querySelector('.flashcard').classList.remove('flipped');
+            currentCard = (currentCard + 1) % filteredFlashcards.length;
+            setTimeout(updateCard, 200);
+        }
+
+        function prevCard() {
+            if (filteredFlashcards.length === 0) return;
+            document.querySelector('.flashcard').classList.remove('flipped');
+            currentCard = (currentCard - 1 + filteredFlashcards.length) % filteredFlashcards.length;
+            setTimeout(updateCard, 200);
+        }
+
+        function filterFlashcards() {
+            const category = document.getElementById('category-filter').value;
+            filteredFlashcards = category === 'all' ? flashcards : flashcards.filter(card => card.category === category);
+            currentCard = 0;
+            updateCard();
+        }
+
+        function toggleReverseMode() {
+            reverseMode = !reverseMode;
+            localStorage.setItem('reverseMode', JSON.stringify(reverseMode));
+            document.getElementById('reverse-toggle').innerHTML = `<i class="fas fa-sync-alt mr-1"></i>Reverse Mode: ${reverseMode ? 'On' : 'Off'}`;
+            updateCard();
+        }
+
+        // Audio pronunciation
+        function playAudio(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'hi-IN';
+            speechSynthesis.speak(utterance);
+        }
+
+        // Speech recognition for practice
+        function practicePronunciation(expected) {
+            if (!recognition) {
+                alert('Speech recognition not supported in this browser.');
+                return;
+            }
+            recognition.start();
+            recognition.onresult = (event) => {
+                const said = event.results[0][0].transcript.trim();
+                if (said === expected.trim()) {
+                    alert('Perfect pronunciation!');
+                    confetti({ particleCount: 50, spread: 40 });
+                } else {
+                    alert(`You said: "${said}". Try again! Expected: "${expected}"`);
+                }
+            };
+            recognition.onerror = (event) => {
+                alert('Error in recognition: ' + event.error);
+            };
+        }
+
+        // Category progress
+        function updateCategoryProgress(category) {
+            if (!categoryProgress[category]) {
+                categoryProgress[category] = { learned: 0, total: 0 };
+            }
+            const catCards = flashcards.filter(c => c.category === category);
+            categoryProgress[category].total = catCards.length;
+            categoryProgress[category].learned = catCards.filter(c => wordsLearned.has(c.hindi)).length;
+            localStorage.setItem('categoryProgress', JSON.stringify(categoryProgress));
+            updateCategoryProgressUI();
+        }
+
+        function updateCategoryProgressUI() {
+            const progressContainer = document.getElementById('category-progress');
+            progressContainer.innerHTML = '';
+            Object.keys(categoryProgress).forEach(cat => {
+                const prog = categoryProgress[cat];
+                const percentage = (prog.learned / prog.total) * 100;
+                progressContainer.innerHTML += `
+                    <div class="progress-item">
+                        <span class="text-sm">${cat}: ${prog.learned}/${prog.total}</span>
+                        <div class="progress-item-bar" style="width: 100%;">
+                            <div class="progress-item-fill" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Quiz functions (enhanced with optional reverse mode)
+        function generateQuizQuestions() {
+            document.getElementById('loading').style.display = 'flex';
+            quizQuestions = [];
+            const shuffledCards = [...flashcards].sort(() => Math.random() - 0.5).slice(0, 5);
+            shuffledCards.forEach(card => {
+                let questionText, correctAnswer, options;
+                if (Math.random() > 0.5 || reverseMode) { // Mix in reverse questions
+                    questionText = `What is "${card.english}" in Hindi?`;
+                    correctAnswer = card.hindi;
+                    const otherAnswers = flashcards
+                        .filter(c => c.hindi !== correctAnswer)
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3)
+                        .map(c => c.hindi);
+                    options = [...otherAnswers, correctAnswer].sort(() => Math.random() - 0.5);
+                } else {
+                    questionText = `What does "${card.hindi}" mean?`;
+                    correctAnswer = card.english;
+                    const otherAnswers = flashcards
+                        .filter(c => c.english !== correctAnswer)
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3)
+                        .map(c => c.english);
+                    options = [...otherAnswers, correctAnswer].sort(() => Math.random() - 0.5);
+                }
+                quizQuestions.push({
+                    question: questionText,
+                    options,
+                    correct: options.indexOf(correctAnswer),
+                    hindi: card.hindi
+                });
+            });
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+                loadQuestion();
+            }, 300);
+        }
+
+        function startQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            quizActive = false;
+            generateQuizQuestions();
+            updateScore();
+            updateStreak();
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= quizQuestions.length) {
+                showResults();
+                return;
+            }
+
+            const question = quizQuestions[currentQuestion];
+            document.getElementById('quiz-question').textContent = question.question;
+            document.getElementById('question-counter').textContent = `Question ${currentQuestion + 1} of ${quizQuestions.length}`;
+            document.getElementById('quiz-options').innerHTML = question.options.map((option, index) => `
+                <div class="quiz-option" onclick="checkAnswer(${index})" role="button" aria-label="Option ${String.fromCharCode(65 + index)}">
+                    <div class="flex items-center">
+                        <div class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center mr-2">
+                            <span class="text-sm">${String.fromCharCode(65 + index)}</span>
+                        </div>
+                        <span class="text-sm sm:text-base">${option}</span>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('feedback').classList.add('hidden');
+            document.getElementById('quiz-progress').style.width = `${((currentQuestion + 1) / quizQuestions.length) * 100}%`;
+        }
+
+        function checkAnswer(selected) {
+            if (quizActive) return;
+            quizActive = true;
+
+            const correctIndex = quizQuestions[currentQuestion].correct;
+            const options = document.querySelectorAll('.quiz-option');
+
+            options[correctIndex].classList.add('correct');
+            
+            if (selected === correctIndex) {
+                score += 10;
+                quizAttempts.correct += 1;
+                confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+                playAudio(quizQuestions[currentQuestion].hindi);
+                document.getElementById('feedback-text').textContent = 'Correct! +10 points';
+                document.getElementById('feedback-text').classList.add('text-green-400');
+                document.getElementById('feedback-text').classList.remove('text-red-400');
+            } else {
+                options[selected].classList.add('incorrect');
+                document.getElementById('feedback-text').textContent = `Incorrect! The correct answer was: ${quizQuestions[currentQuestion].options[correctIndex]}`;
+                document.getElementById('feedback-text').classList.add('text-red-400');
+                document.getElementById('feedback-text').classList.remove('text-green-400');
+            }
+
+            quizAttempts.total += 1;
+            localStorage.setItem('quizAttempts', JSON.stringify(quizAttempts));
+            updateScore();
+            updateStats();
+            document.getElementById('feedback').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            quizActive = false;
+            currentQuestion++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            document.getElementById('quiz-question').textContent = "Quiz Completed!";
+            document.getElementById('question-counter').textContent = '';
+            document.getElementById('quiz-options').innerHTML = `
+                <div class="text-center">
+                    <h3 class="text-xl sm:text-2xl font-bold mb-3">Your Score: ${score}/${quizQuestions.length * 10}</h3>
+                    <p class="mb-3 text-sm sm:text-base">Great job! Keep learning Hindi!</p>
+                    <button class="glass-card px-4 py-2 text-sm sm:text-base hover:bg-white/20 active:bg-white/30" onclick="startQuiz()" aria-label="Restart Quiz">
+                        Try Again <i class="fas fa-redo ml-1"></i>
+                    </button>
+                </div>
+            `;
+            document.getElementById('quiz-progress').style.width = '100%';
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            localStorage.setItem('score', score);
+        }
+
+        function updateStats() {
+            document.getElementById('words-learned').textContent = wordsLearned.size;
+            const accuracy = quizAttempts.total > 0 ? ((quizAttempts.correct / quizAttempts.total) * 100).toFixed(1) : 0;
+            document.getElementById('quiz-accuracy').textContent = `${accuracy}%`;
+            updateCategoryProgressUI();
+        }
+
+        // Modal for adding flashcards
+        function openAddCardModal() {
+            document.getElementById('addCardModal').style.display = 'flex';
+            document.getElementById('new-hindi').focus();
+        }
+
+        function closeAddCardModal() {
+            document.getElementById('addCardModal').style.display = 'none';
+            document.getElementById('new-hindi').value = '';
+            document.getElementById('new-hinglish').value = '';
+            document.getElementById('new-english').value = '';
+            document.getElementById('new-category').value = 'Greetings';
+        }
+
+        document.getElementById('addCardBtn').addEventListener('click', () => {
+            const hindi = document.getElementById('new-hindi').value.trim();
+            const hinglish = document.getElementById('new-hinglish').value.trim();
+            const english = document.getElementById('new-english').value.trim();
+            const category = document.getElementById('new-category').value;
+
+            if (hindi && hinglish && english) {
+                flashcards.push({ hindi, hinglish, english, category });
+                localStorage.setItem('flashcards', JSON.stringify(flashcards));
+                filterFlashcards();
+                closeAddCardModal();
+            } else {
+                alert('Please enter Hindi, Hinglish, and English text.');
+            }
+        });
+
+        // Tab switching
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab-button');
+            tabs.forEach(t => t.classList.remove('active'));
+            
+            if (tab === 'flashcards') {
+                document.getElementById('flashcards-section').classList.remove('hidden');
+                document.getElementById('quizzes-section').classList.add('hidden');
+                tabs[0].classList.add('active');
+            } else if (tab === 'quizzes') {
+                document.getElementById('flashcards-section').classList.add('hidden');
+                document.getElementById('quizzes-section').classList.remove('hidden');
+                tabs[1].classList.add('active');
+                startQuiz();
+            } else {
+                tabs[2].classList.add('active');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('reverse-toggle').innerHTML = `<i class="fas fa-sync-alt mr-1"></i>Reverse Mode: ${reverseMode ? 'On' : 'Off'}`;
+            updateCard();
+            updateStats();
+            updateStreak();
+            const elements = document.querySelectorAll('.glass-card');
+            elements.forEach((el, index) => {
+                el.style.animationDelay = `${index * 0.08}s`;
+            });
+
+            // Keyboard and touch navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' && !document.getElementById('addCardModal').style.display.includes('flex')) {
+                    nextCard();
+                } else if (e.key === 'ArrowLeft' && !document.getElementById('addCardModal').style.display.includes('flex')) {
+                    prevCard();
+                } else if (e.key === 'Enter' && document.getElementById('addCardModal').style.display.includes('flex')) {
+                    document.getElementById('addCardBtn').click();
+                } else if (e.key === 'Escape' && document.getElementById('addCardModal').style.display.includes('flex')) {
+                    closeAddCardModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
